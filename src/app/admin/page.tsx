@@ -92,6 +92,7 @@ import { getWebSearchProvider } from '@/lib/web-search-config';
 import AnimeSubscriptionComponent from '@/components/AnimeSubscriptionComponent';
 import CorrectDialog from '@/components/CorrectDialog';
 import DataMigration from '@/components/DataMigration';
+import DeviceControlPanel from '@/components/admin/DeviceControlPanel';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
 import TVBoxBridgeAdminComponent from '@/components/TVBoxBridgeAdminComponent';
@@ -19147,6 +19148,7 @@ function AdminPageClient() {
   const [expandedTabs, setExpandedTabs] = useState<{ [key: string]: boolean }>({
     viewingSources: false,
     userConfig: false,
+    deviceControl: false,
     videoSource: false,
     sourceScriptLab: false,
     tvboxBridge: false,
@@ -19974,6 +19976,17 @@ function AdminPageClient() {
                 userSearch={userSearch}
                 setUserSearch={setUserSearch}
               />
+            </CollapsibleTab>
+
+            <CollapsibleTab
+              title='设备与播放限制'
+              icon={
+                <Monitor size={20} className='text-gray-600 dark:text-gray-400' />
+              }
+              isExpanded={expandedTabs.deviceControl}
+              onToggle={() => toggleTab('deviceControl')}
+            >
+              <DeviceControlPanel />
             </CollapsibleTab>
 
             <CollapsibleTab
