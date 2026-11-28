@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +16,9 @@ interface SpotlightPayload {
 }
 
 let cachedData: SpotlightPayload | null = null;
+let cachedImages: { landscape?: Buffer; portrait?: Buffer; updatedAt: number } = {
+  updatedAt: 0,
+};
 
 async function fetchSpotlight(): Promise<SpotlightPayload | null> {
   try {
@@ -59,26 +62,83 @@ async function fetchSpotlight(): Promise<SpotlightPayload | null> {
   }
 }
 
-export async function GET() {
+async function getSpotlightData(): Promise<SpotlightPayload | null> {
   const now = Date.now();
   if (cachedData && now - cachedData.updatedAt < SIX_HOURS_MS) {
-    return NextResponse.json(cachedData, {
-      headers: { 'Cache-Control': 'public, max-age=3600' },
-    });
+    return cachedData;
   }
-
   const fresh = await fetchSpotlight();
   if (fresh) {
+    if (cachedData?.landscapeUrl !== fresh.landscapeUrl) {
+      cachedImages = { updatedAt: 0 };
+    }
     cachedData = fresh;
-    return NextResponse.json(fresh, {
-      headers: { 'Cache-Control': 'public, max-age=3600' },
-    });
+    return fresh;
+  }
+  return cachedData;
+}
+
+export async function GET(request: NextRequest) {
+  const imageType = request.nextUrl.searchParams.get('image');
+  const data = await getSpotlightData();
+
+  if (imageType === 'landscape' || imageType === 'portrait') {
+    const now = Date.now();
+    const cachedBuf =
+      imageType === 'portrait' ? cachedImages.portrait : cachedImages.landscape;
+    if (cachedBuf && now - cachedImages.updatedAt < SIX_HOURS_MS) {
+      return new NextResponse(new Uint8Array(cachedBuf), {
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
+    const targetUrl =
+      imageType === 'portrait'
+        ? data?.portraitUrl || data?.landscapeUrl
+        : data?.landscapeUrl;
+    if (!targetUrl) {
+      return new NextResponse(null, { status: 404 });
+    }
+
+    try {
+      const imgRes = await fetch(targetUrl, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        cache: 'no-store',
+      });
+      if (!imgRes.ok) {
+        return new NextResponse(null, { status: 502 });
+      }
+      const buf = Buffer.from(await imgRes.arrayBuffer());
+      if (imageType === 'portrait') {
+        cachedImages.portrait = buf;
+      } else {
+        cachedImages.landscape = buf;
+      }
+      cachedImages.updatedAt = now;
+
+      return new NextResponse(new Uint8Array(buf), {
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    } catch {
+      return new NextResponse(null, { status: 502 });
+    }
   }
 
-  if (cachedData) {
-    return NextResponse.json(cachedData, {
-      headers: { 'Cache-Control': 'public, max-age=300' },
-    });
+  if (data) {
+    return NextResponse.json(
+      {
+        ...data,
+        landscapeUrl: data.landscapeUrl ? '/api/auth/spotlight?image=landscape' : null,
+        portraitUrl: data.portraitUrl ? '/api/auth/spotlight?image=portrait' : null,
+      },
+      { headers: { 'Cache-Control': 'public, max-age=3600' } }
+    );
   }
 
   return NextResponse.json(
@@ -88,7 +148,7 @@ export async function GET() {
       title: '',
       description: '',
       copyright: '',
-      updatedAt: now,
+      updatedAt: Date.now(),
     },
     { headers: { 'Cache-Control': 'public, max-age=300' } }
   );

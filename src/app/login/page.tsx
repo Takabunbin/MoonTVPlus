@@ -27,7 +27,6 @@ function LoginPageClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [spotlight, setSpotlight] = useState<SpotlightData | null>(null);
-  const [bgLoaded, setBgLoaded] = useState(false);
 
   const loadSpotlight = useCallback(async () => {
     try {
@@ -35,7 +34,6 @@ function LoginPageClient() {
       if (!res.ok) return;
       const data = (await res.json()) as SpotlightData;
       if (data.landscapeUrl || data.portraitUrl) {
-        setBgLoaded(false);
         setSpotlight(data);
       }
     } catch {
@@ -128,19 +126,20 @@ function LoginPageClient() {
 
       {/* Crisp Windows Spotlight wallpaper (landscape on desktop, portrait on mobile) */}
       {spotlight?.landscapeUrl && (
-        <picture aria-hidden='true' className='pointer-events-none fixed inset-0'>
-          {spotlight.portraitUrl && (
-            <source media='(max-width: 767px)' srcSet={spotlight.portraitUrl} />
-          )}
+        <>
           <img
+            aria-hidden='true'
             src={spotlight.landscapeUrl}
-            alt={spotlight.title || 'Spotlight'}
-            onLoad={() => setBgLoaded(true)}
-            className={`h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${
-              bgLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
+            alt=''
+            className='pointer-events-none fixed inset-0 hidden md:block h-full w-full object-cover'
           />
-        </picture>
+          <img
+            aria-hidden='true'
+            src={spotlight.portraitUrl || spotlight.landscapeUrl}
+            alt=''
+            className='pointer-events-none fixed inset-0 block md:hidden h-full w-full object-cover'
+          />
+        </>
       )}
 
       {/* Subtle vignette for contrast without blurring the 4K photography */}
