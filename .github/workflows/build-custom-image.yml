@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - custom/device-control
+      - custom/device-control-227
 
 permissions:
   contents: read
@@ -48,3 +49,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

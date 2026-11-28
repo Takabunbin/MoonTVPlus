@@ -112,15 +112,24 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json()) as {
-      mode?: 'activate' | 'username';
+      mode?: 'activate' | 'username' | 'auto';
       code?: string;
       username?: string;
+      input?: string;
     };
+
+    const rawInput = (body.input || body.code || body.username || '').trim();
+    const effectiveMode =
+      body.mode === 'activate' || body.mode === 'username'
+        ? body.mode
+        : /^MTV-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(rawInput)
+          ? 'activate'
+          : 'username';
 
     let targetUsername = '';
 
-    if (body.mode === 'activate') {
-      const rawCode = (body.code || '').trim();
+    if (effectiveMode === 'activate') {
+      const rawCode = (body.code || rawInput).trim();
       if (!rawCode) {
         return NextResponse.json({ error: '请输入访问码' }, { status: 400 });
       }
@@ -160,8 +169,8 @@ export async function POST(req: NextRequest) {
       } finally {
         releaseLock();
       }
-    } else if (body.mode === 'username') {
-      const rawUsername = (body.username || '').trim();
+    } else if (effectiveMode === 'username') {
+      const rawUsername = (body.username || rawInput).trim();
       if (!rawUsername) {
         return NextResponse.json({ error: '请输入用户名' }, { status: 400 });
       }

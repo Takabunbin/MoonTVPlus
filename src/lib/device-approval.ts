@@ -77,7 +77,7 @@ if approved then
 end
 
 local count = approvedCount()
-if count == 0 and not redis.call('HGET', KEYS[3], username) then
+if count < tonumber(ARGV[6]) then
   local record = {
     username = username,
     deviceId = deviceId,
@@ -186,7 +186,7 @@ export async function checkOrRegisterDevice(
   const result = await adapter.eval(
     CHECK_OR_REGISTER_DEVICE_SCRIPT,
     [APPROVED_HASH, PENDING_HASH, INITIALIZED_HASH],
-    [field(username, deviceId), username, deviceId, deviceInfo, String(Date.now())]
+    [field(username, deviceId), username, deviceId, deviceInfo, String(Date.now()), String(MAX_APPROVED_DEVICES)]
   );
   const [statusCode, approvedCount, firstDevice] = result as number[];
 
