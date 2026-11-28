@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     const banStatus = checkLoginBan(clientIp);
     if (banStatus.banned) {
       return NextResponse.json(
-        { error: `请求过于频繁，请 ${banStatus.remainingSeconds} 秒后再试` },
+        { error: `请求过于频繁，请 ${(banStatus.retryAfterSeconds || 60)} 秒后再试` },
         { status: 429 }
       );
     }
