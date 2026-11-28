@@ -153,7 +153,7 @@ export async function POST(req: NextRequest) {
         const exists = await db.checkUserExistV2(record.username);
         if (!exists) {
           const randomPassword = crypto.randomBytes(24).toString('hex');
-          await db.registerUserV2(record.username, randomPassword, 'user');
+          await db.createUserV2(record.username, randomPassword, 'user');
         }
         await markInviteCodeActivated(record.code);
         targetUsername = record.username;
