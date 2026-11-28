@@ -2,7 +2,7 @@
 
 import { getStorage } from '@/lib/db';
 
-export const MAX_APPROVED_DEVICES = 3;
+export const MAX_APPROVED_DEVICES = 5;
 
 const APPROVED_HASH = 'device_control:approved';
 const PENDING_HASH = 'device_control:pending';
